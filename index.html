@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Volunteer Gift Selection</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Work+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6B35;
+            --primary-dark: #E85A28;
+            --secondary: #004E89;
+            --success: #06A77D;
+            --warning: #F77F00;
+            --danger: #D62828;
+            --bg-main: #FFFBF5;
+            --bg-card: #FFFFFF;
+            --text-primary: #1A1A1A;
+            --text-secondary: #666666;
+            --border: #E8E8E8;
+            --shadow: rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Work Sans', sans-serif;
+            background: linear-gradient(135deg, var(--bg-main) 0%, #FFF5E8 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        #root {
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInDown 0.6s ease-out;
+        }
+
+        .header h1 {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            color: var(--secondary);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+            text-transform: uppercase;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+        }
+
+        .view-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            animation: fadeIn 0.6s ease-out 0.2s both;
+        }
+
+        .toggle-btn {
+            padding: 0.75rem 2rem;
+            border: 2px solid var(--secondary);
+            background: transparent;
+            color: var(--secondary);
+            font-family: 'Work Sans', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .toggle-btn.active {
+            background: var(--secondary);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 78, 137, 0.3);
+        }
+
+        .toggle-btn:hover:not(.active) {
+            background: rgba(0, 78, 137, 0.1);
+        }
+
+        .form-container {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 10px 40px var(--shadow);
+            animation: fadeInUp 0.6s ease-out 0.3s both;
+        }
+
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .gift-card {
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            background: var(--bg-main);
+        }
+
+        .gift-card:hover:not(.unavailable) {
+            border-color: var(--primary);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(255, 107, 53, 0.2);
+        }
+
+        .gift-card.selected {
+            border-color: var(--primary);
+            background: linear-gradient(135deg, rgba(255, 107, 53, 0.1) 0%, rgba(255, 107, 53, 0.05) 100%);
+            border-width: 3px;
+        }
+
+        .gift-card.unavailable {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #F5F5F5;
+        }
+
+        .gift-card h3 {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 1.3rem;
+            color: var(--secondary);
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .stock-badge {
+            display: inline-block;
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stock-badge.available {
+            background: rgba(6, 167, 125, 0.15);
+            color: var(--success);
+        }
+
+        .stock-badge.low {
+            background: rgba(247, 127, 0, 0.15);
+            color: var(--warning);
+        }
+
+        .stock-badge.out {
+            background: rgba(214, 40, 40, 0.15);
+            color: var(--danger);
+        }
+
+        .stock-count {
+            margin-top: 0.5rem;
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--secondary);
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.9rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-family: 'Work Sans', sans-serif;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: var(--bg-main);
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1.2rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 53, 0.4);
+        }
+
+        .submit-btn:disabled {
+            background: #CCCCCC;
+            cursor: not-allowed;
+        }
+
+        .success-message {
+            background: linear-gradient(135deg, rgba(6, 167, 125, 0.15) 0%, rgba(6, 167, 125, 0.05) 100%);
+            border: 2px solid var(--success);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .success-message h2 {
+            font-family: 'Archivo Black', sans-serif;
+            color: var(--success);
+            margin-bottom: 1rem;
+            font-size: 2rem;
+            text-transform: uppercase;
+        }
+
+        .admin-container {
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        .admin-header {
+            background: var(--secondary);
+            color: white;
+            padding: 2rem;
+            border-radius: 20px 20px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .admin-header h2 {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 2rem;
+            text-transform: uppercase;
+        }
+
+        .export-btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .export-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .inventory-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            padding: 2rem;
+            background: var(--bg-card);
+        }
+
+        .summary-card {
+            padding: 1.5rem;
+            border-radius: 12px;
+            background: var(--bg-main);
+            border: 2px solid var(--border);
+        }
+
+        .summary-card h4 {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        .summary-card .number {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 2.5rem;
+            color: var(--secondary);
+        }
+
+        .submissions-list {
+            background: var(--bg-card);
+            padding: 2rem;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 10px 40px var(--shadow);
+        }
+
+        .submission-item {
+            padding: 1.5rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            background: var(--bg-main);
+            transition: all 0.3s ease;
+        }
+
+        .submission-item:hover {
+            border-color: var(--primary);
+            transform: translateX(4px);
+        }
+
+        .submission-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .submission-name {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 1.2rem;
+            color: var(--secondary);
+            text-transform: uppercase;
+        }
+
+        .submission-gift {
+            background: var(--primary);
+            color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+
+        .submission-details {
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .submission-time {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state h3 {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .form-container {
+                padding: 1.5rem;
+            }
+
+            .inventory-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .admin-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const STORAGE_KEY = 'volunteer-gift-inventory';
+        const SUBMISSIONS_KEY = 'volunteer-gift-submissions';
+
+        const initialInventory = [
+            { id: 1, name: 'Gift Item 1', quantity: 10 },
+            { id: 2, name: 'Gift Item 2', quantity: 8 },
+            { id: 3, name: 'Gift Item 3', quantity: 5 },
+            { id: 4, name: 'Gift Item 4', quantity: 12 }
+        ];
+
+        function App() {
+            const [view, setView] = useState('form'); // 'form' or 'admin'
+            const [inventory, setInventory] = useState([]);
+            const [submissions, setSubmissions] = useState([]);
+            const [selectedGift, setSelectedGift] = useState(null);
+            const [formData, setFormData] = useState({
+                name: '',
+                email: '',
+                phone: ''
+            });
+            const [submitted, setSubmitted] = useState(false);
+
+            // Load data from storage
+            useEffect(() => {
+                async function loadData() {
+                    try {
+                        const inventoryData = await window.storage.get(STORAGE_KEY);
+                        const submissionsData = await window.storage.get(SUBMISSIONS_KEY);
+
+                        if (inventoryData) {
+                            setInventory(JSON.parse(inventoryData.value));
+                        } else {
+                            setInventory(initialInventory);
+                            await window.storage.set(STORAGE_KEY, JSON.stringify(initialInventory));
+                        }
+
+                        if (submissionsData) {
+                            setSubmissions(JSON.parse(submissionsData.value));
+                        }
+                    } catch (error) {
+                        // If storage fails or key doesn't exist, use initial data
+                        setInventory(initialInventory);
+                        await window.storage.set(STORAGE_KEY, JSON.stringify(initialInventory));
+                        setSubmissions([]);
+                    }
+                }
+                loadData();
+            }, []);
+
+            const handleInputChange = (e) => {
+                setFormData({
+                    ...formData,
+                    [e.target.name]: e.target.value
+                });
+            };
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+
+                if (!selectedGift) {
+                    alert('Please select a gift item');
+                    return;
+                }
+
+                const selectedItem = inventory.find(item => item.id === selectedGift);
+                if (selectedItem.quantity <= 0) {
+                    alert('Sorry, this item is no longer available');
+                    return;
+                }
+
+                // Create submission
+                const submission = {
+                    id: Date.now(),
+                    ...formData,
+                    gift: selectedItem.name,
+                    timestamp: new Date().toISOString()
+                };
+
+                // Update inventory
+                const updatedInventory = inventory.map(item =>
+                    item.id === selectedGift
+                        ? { ...item, quantity: item.quantity - 1 }
+                        : item
+                );
+
+                // Update submissions
+                const updatedSubmissions = [...submissions, submission];
+
+                // Save to storage
+                await window.storage.set(STORAGE_KEY, JSON.stringify(updatedInventory));
+                await window.storage.set(SUBMISSIONS_KEY, JSON.stringify(updatedSubmissions));
+
+                setInventory(updatedInventory);
+                setSubmissions(updatedSubmissions);
+                setSubmitted(true);
+            };
+
+            const getStockStatus = (quantity) => {
+                if (quantity === 0) return { label: 'Unavailable', class: 'out' };
+                if (quantity <= 3) return { label: 'Low Stock', class: 'low' };
+                return { label: 'Available', class: 'available' };
+            };
+
+            const resetForm = () => {
+                setSubmitted(false);
+                setSelectedGift(null);
+                setFormData({ name: '', email: '', phone: '' });
+            };
+
+            const exportData = () => {
+                const csvContent = [
+                    ['Name', 'Email', 'Phone', 'Gift Selected', 'Timestamp'],
+                    ...submissions.map(sub => [
+                        sub.name,
+                        sub.email,
+                        sub.phone,
+                        sub.gift,
+                        new Date(sub.timestamp).toLocaleString()
+                    ])
+                ].map(row => row.join(',')).join('\n');
+
+                const blob = new Blob([csvContent], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `volunteer-gifts-${new Date().toISOString().split('T')[0]}.csv`;
+                a.click();
+            };
+
+            return (
+                <div className="container">
+                    <div className="header">
+                        <h1>Volunteer Gift Selection</h1>
+                        <p>Choose your appreciation gift</p>
+                    </div>
+
+                    <div className="view-toggle">
+                        <button
+                            className={`toggle-btn ${view === 'form' ? 'active' : ''}`}
+                            onClick={() => setView('form')}
+                        >
+                            Gift Selection
+                        </button>
+                        <button
+                            className={`toggle-btn ${view === 'admin' ? 'active' : ''}`}
+                            onClick={() => setView('admin')}
+                        >
+                            Admin View
+                        </button>
+                    </div>
+
+                    {view === 'form' ? (
+                        <div className="form-container">
+                            {submitted ? (
+                                <div className="success-message">
+                                    <h2>Thank You!</h2>
+                                    <p style={{ fontSize: '1.1rem', marginBottom: '1rem' }}>
+                                        Your gift selection has been recorded successfully.
+                                    </p>
+                                    <p style={{ color: 'var(--text-secondary)' }}>
+                                        You selected: <strong>{inventory.find(i => i.id === selectedGift)?.name}</strong>
+                                    </p>
+                                    <button
+                                        onClick={resetForm}
+                                        style={{
+                                            marginTop: '1.5rem',
+                                            padding: '0.75rem 2rem',
+                                            background: 'var(--success)',
+                                            color: 'white',
+                                            border: 'none',
+                                            borderRadius: '8px',
+                                            fontWeight: '600',
+                                            cursor: 'pointer',
+                                            textTransform: 'uppercase',
+                                            letterSpacing: '0.05em'
+                                        }}
+                                    >
+                                        Submit Another
+                                    </button>
+                                </div>
+                            ) : (
+                                <form onSubmit={handleSubmit}>
+                                    <h2 style={{
+                                        fontFamily: 'Archivo Black, sans-serif',
+                                        color: 'var(--secondary)',
+                                        marginBottom: '1.5rem',
+                                        textTransform: 'uppercase'
+                                    }}>
+                                        Select Your Gift
+                                    </h2>
+
+                                    <div className="inventory-grid">
+                                        {inventory.map(item => {
+                                            const status = getStockStatus(item.quantity);
+                                            return (
+                                                <div
+                                                    key={item.id}
+                                                    className={`gift-card ${selectedGift === item.id ? 'selected' : ''} ${item.quantity === 0 ? 'unavailable' : ''}`}
+                                                    onClick={() => item.quantity > 0 && setSelectedGift(item.id)}
+                                                >
+                                                    <h3>{item.name}</h3>
+                                                    <span className={`stock-badge ${status.class}`}>
+                                                        {status.label}
+                                                    </span>
+                                                    <div className="stock-count">
+                                                        {item.quantity} remaining
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>Full Name *</label>
+                                        <input
+                                            type="text"
+                                            name="name"
+                                            value={formData.name}
+                                            onChange={handleInputChange}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>Email Address *</label>
+                                        <input
+                                            type="email"
+                                            name="email"
+                                            value={formData.email}
+                                            onChange={handleInputChange}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>Phone Number *</label>
+                                        <input
+                                            type="tel"
+                                            name="phone"
+                                            value={formData.phone}
+                                            onChange={handleInputChange}
+                                            required
+                                        />
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        className="submit-btn"
+                                        disabled={!selectedGift}
+                                    >
+                                        Submit Selection
+                                    </button>
+                                </form>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="admin-container">
+                            <div className="admin-header">
+                                <h2>Admin Dashboard</h2>
+                                {submissions.length > 0 && (
+                                    <button className="export-btn" onClick={exportData}>
+                                        Export CSV
+                                    </button>
+                                )}
+                            </div>
+
+                            <div className="inventory-summary">
+                                {inventory.map(item => (
+                                    <div key={item.id} className="summary-card">
+                                        <h4>{item.name}</h4>
+                                        <div className="number">{item.quantity}</div>
+                                        <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                                            remaining
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="submissions-list">
+                                <h3 style={{
+                                    fontFamily: 'Archivo Black, sans-serif',
+                                    fontSize: '1.5rem',
+                                    marginBottom: '1.5rem',
+                                    textTransform: 'uppercase',
+                                    color: 'var(--secondary)'
+                                }}>
+                                    Submissions ({submissions.length})
+                                </h3>
+
+                                {submissions.length === 0 ? (
+                                    <div className="empty-state">
+                                        <h3>No Submissions Yet</h3>
+                                        <p>Gift selections will appear here</p>
+                                    </div>
+                                ) : (
+                                    submissions.slice().reverse().map(sub => (
+                                        <div key={sub.id} className="submission-item">
+                                            <div className="submission-header">
+                                                <div className="submission-name">{sub.name}</div>
+                                                <div className="submission-gift">{sub.gift}</div>
+                                            </div>
+                                            <div className="submission-details">
+                                                <div>📧 {sub.email}</div>
+                                                <div>📱 {sub.phone}</div>
+                                            </div>
+                                            <div className="submission-time">
+                                                {new Date(sub.timestamp).toLocaleString()}
+                                            </div>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
